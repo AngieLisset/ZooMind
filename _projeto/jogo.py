@@ -15,12 +15,60 @@ CHAVES_API_GEMINI = [
     
 ]
 
+pygame.mixer.pre_init(44100, -16, 2, 512)
+
 pygame.init()
 
 info = pygame.display.Info()
 LARGURA = info.current_w
 ALTURA = info.current_h
-tela = pygame.display.set_mode((LARGURA, ALTURA), pygame.NOFRAME) 
+tela = pygame.display.set_mode((LARGURA, ALTURA), pygame.NOFRAME)
+
+# =========================================
+# CONFIGURAÇÕES GLOBAIS DE ÁUDIO
+# =========================================
+musica_ligada = True
+efeitos_ligados = True
+
+# =========================================
+# SISTEMA DE ÁUDIO E PLAYLIST
+# =========================================
+pygame.mixer.init()
+
+try:
+    som_botao = pygame.mixer.Sound("musicas_SFX/somBotao.wav")
+    som_natureza = pygame.mixer.Sound("musicas_SFX/naturezaFundo.mp3")
+    som_natureza.set_volume(0.4) # Deixa a natureza mais baixa para não atrapalhar a IA
+except:
+    som_botao = None
+    som_natureza = None
+
+# Playlist de Músicas
+playlist = ["musicas_SFX/musica1.mp3", "musicas_SFX/musica2.mp3"]
+indice_musica = 0
+
+# Cria um evento customizado para saber quando a música acaba
+EVENTO_FIM_MUSICA = pygame.USEREVENT + 1
+pygame.mixer.music.set_endevent(EVENTO_FIM_MUSICA)
+
+def tocar_proxima_musica():
+    global indice_musica
+    try:
+        pygame.mixer.music.load(playlist[indice_musica])
+        
+        # 1. Dá o play obrigatoriamente
+        pygame.mixer.music.play() 
+        
+        # 2. Se a configuração disser que está mudo, congela ela na mesma hora!
+        if not musica_ligada:
+            pygame.mixer.music.pause()
+            
+        # Avança para a próxima música
+        indice_musica = (indice_musica + 1) % len(playlist)
+    except Exception as e:
+        print(f"Erro na música: {e}")
+
+
 
 # =========================
 # SISTEMA DE SALVAMENTO AUTOMÁTICO
@@ -30,14 +78,18 @@ primeira_vez_area = True
 primeira_vez_catalogo = True 
 
 def salvar_jogo():
+    global nome_jogador, pontuacao_total, insetos_resolvidos, primeira_vez_area, primeira_vez_catalogo, primeira_vez_wiki, idioma_atual, musica_ligada, efeitos_ligados
+    
     dados = {
         "nome_jogador": nome_jogador,
         "pontuacao_total": pontuacao_total,
         "insetos_resolvidos": insetos_resolvidos,
         "primeira_vez_area": primeira_vez_area,
         "primeira_vez_catalogo": primeira_vez_catalogo,
-        "primeira_vez_wiki": primeira_vez_wiki, # <--- Adicione esta linha no seu save!
-        "idioma_atual": idioma_atual # <-- Agora o idioma é salvo!
+        "primeira_vez_wiki": primeira_vez_wiki,
+        "idioma_atual": idioma_atual,
+        "musica_ligada": musica_ligada, 
+        "efeitos_ligados": efeitos_ligados 
     }
     try:
         with open(ARQUIVO_SAVE, "w", encoding="utf-8") as f:
@@ -46,7 +98,7 @@ def salvar_jogo():
         pass
 
 def carregar_jogo():
-    global nome_jogador, pontuacao_total, insetos_resolvidos, primeira_vez_area, primeira_vez_catalogo, idioma_atual, primeira_vez_wiki
+    global nome_jogador, pontuacao_total, insetos_resolvidos, primeira_vez_area, primeira_vez_catalogo, idioma_atual, primeira_vez_wiki, musica_ligada, efeitos_ligados
     if os.path.exists(ARQUIVO_SAVE):
         try:
             with open(ARQUIVO_SAVE, "r", encoding="utf-8") as f:
@@ -58,6 +110,8 @@ def carregar_jogo():
                 primeira_vez_catalogo = dados.get("primeira_vez_catalogo", True)
                 idioma_atual = dados.get("idioma_atual", 0) # <-- Carrega o idioma! (Padrão: 0 = PT)
                 primeira_vez_wiki = dados.get("primeira_vez_wiki", True)
+                musica_ligada = dados.get("musica_ligada", True)
+                efeitos_ligados = dados.get("efeitos_ligados", True)
         except:
             pass
 
@@ -229,6 +283,8 @@ imgs_insetos = {
     "img_thumb_pantano": carregar_asset("thumbPantano.png", (500, 350))
 }
 
+img_icone_som_wiki = carregar_asset("imgComSom.png", (50, 50))
+
 pygame.display.set_caption("ZooMind - Interface de Jogo")
 
 camera_x = 0
@@ -341,7 +397,10 @@ def desenhar_botao(superficie, rect, texto, fonte, posicao_mouse, clicou, ativo=
         superficie.blit(texto_render, (cx, cy))
         cy += fonte.get_linesize()
     
-    return hovered and clicou
+    resultado = hovered and clicou
+    if resultado and efeitos_ligados and som_botao:
+        som_botao.play() # O som morre automaticamente aos 300ms!
+    return resultado
 
 # Função para Botões Físicos sem fundo (Apenas Imagem)
 def desenhar_botao_imagem(superficie, img, rect, posicao_mouse, clicou):
@@ -353,7 +412,11 @@ def desenhar_botao_imagem(superficie, img, rect, posicao_mouse, clicou):
     else:
         pygame.draw.rect(superficie, (255, 0, 0), rect)
         
-    return hovered and clicou
+    resultado = hovered and clicou
+    if resultado and efeitos_ligados and som_botao:
+        som_botao.play() 
+        
+    return resultado
 
 # =========================
 # BANCO DE DADOS OFFLINE DOS INSETOS
@@ -682,7 +745,6 @@ escolha_jogador = -1
 
 # Variáveis do Menu de Configurações
 menu_config_aberto = False
-som_ligado = True
 idiomas = ["Português (BR)", "Español"]
 idioma_atual = 0
 mostrando_creditos = False
@@ -736,6 +798,10 @@ TEXTOS = {
         "wiki_tut_4": "Experimente clicar em algum para ver como é de verdade!",
         "btn_comecar": "Começar!",
         "btn_entrar": "Entrar na Floresta",
+        "cfg_som_off": "Desligar Música:",
+        "cfg_som_on": "Ligar Música:",
+        "cfg_efeitos_off": "Desligar Efeitos:",
+        "cfg_efeitos_on": "Ligar Efeitos:",
         "intro": [
             "Olá, explorador! Eu sou Cauã, seu guia local aqui na Amazônia.",
             "Seja muito bem-vindo ao ZooMind, o catálogo interativo da nossa biodiversidade!",
@@ -806,6 +872,10 @@ TEXTOS = {
         "wiki_tut_4": "¡Intenta hacer clic en alguno para ver cómo es en la vida real!",
         "btn_comecar": "¡Comenzar!",
         "btn_entrar": "¡Entrar al Bosque!",
+        "cfg_som_off": "Apagar Música:",
+        "cfg_som_on": "Encender Música:",
+        "cfg_efeitos_off": "Apagar Efectos:",
+        "cfg_efeitos_on": "Encender Efectos:",
         "intro": [
             "¡Hola, explorador! Soy Cauã, tu guía local aquí en la Amazonía.",
             "¡Sé muy bienvenido a ZooMind, el catálogo interactivo de nuestra biodiversidad!",
@@ -1001,7 +1071,15 @@ def buscar_dados_ia(inseto):
 clock = pygame.time.Clock()
 
 carregar_jogo()
+
+tocar_proxima_musica()
+if som_natureza and efeitos_ligados:
+    som_natureza.play(loops=-1)
+
 estado_atual = ESTADO_MENU
+
+canal_animal = None
+musica_pausada_pelo_animal = False
 
 while True:
     tela.fill((0, 0, 0))
@@ -1013,6 +1091,10 @@ while True:
         if evento.type == pygame.QUIT:
             salvar_jogo()
             pygame.quit(); sys.exit()
+            
+        # --- NOVO: TROCA A MÚSICA QUANDO A ATUAL ACABAR ---
+        if evento.type == EVENTO_FIM_MUSICA:
+            tocar_proxima_musica()
             
         if evento.type == pygame.KEYDOWN:
             if evento.key == pygame.K_ESCAPE: 
@@ -1181,7 +1263,7 @@ while True:
                 
             if linha_pronta:
                 eh_ultima_pagina = pagina_dialogo == len(dialogos_cauã) - 1
-                txt_btn = t("btn_entrar") if eh_ultima else t("btn_continuar")
+                txt_btn = t("btn_entrar") if eh_ultima_pagina else t("btn_continuar")
                 btn_ok = pygame.Rect(caixa_rect.right - 300, caixa_rect.bottom - 80, 260, 60)
                 
                 if desenhar_botao(tela, btn_ok, txt_btn, fonte_pequena, posicao_mouse, clicou_acao) or pressionou_enter_acao:
@@ -1789,76 +1871,97 @@ while True:
             estado_atual = ESTADO_MAPA
 
     elif estado_atual == 15: # ESTADO_WIKIPEDIA
-        # Fundo escuro atrás do livro
+        # Fundo escuro atrás da janela
         cortina = pygame.Surface((LARGURA, ALTURA))
         cortina.fill((30, 30, 30))
         cortina.set_alpha(200)
         tela.blit(cortina, (0, 0))
 
-        # A Janela da Wikipédia
-        wiki_w, wiki_h = 1000, 750
+        # 1. A Janela da Wikipédia (Ficou um pouco mais larga e baixa)
+        wiki_w, wiki_h = 1100, 680
         wiki_x = (LARGURA // 2) - (wiki_w // 2)
         wiki_y = (ALTURA // 2) - (wiki_h // 2)
         wiki_rect = pygame.Rect(wiki_x, wiki_y, wiki_w, wiki_h)
         desenhar_janela(tela, wiki_rect, COR_UI_FUNDO)
 
-        # 1. Carrega a Foto Real que você baixou
+        # 2. Carrega a Foto Real (Agora centralizada na esquerda)
         caminho_foto = f"fotosReais/{inseto_selecionado['foto_real']}"
         try:
             img_real = pygame.image.load(caminho_foto).convert_alpha()
-            img_real = pygame.transform.smoothscale(img_real, (350, 350))
+            # Deixamos a foto levemente maior (400x400)
+            img_real = pygame.transform.smoothscale(img_real, (400, 400))
             
-            # Desenha uma bordinha chique na foto
-            pygame.draw.rect(tela, (150, 150, 150), (wiki_x + 45, wiki_y + 45, 360, 360))
+            # Moldura da foto
+            pygame.draw.rect(tela, (200, 200, 200), (wiki_x + 45, wiki_y + 45, 410, 410))
+            pygame.draw.rect(tela, (150, 150, 150), (wiki_x + 45, wiki_y + 45, 410, 410), width=4)
             tela.blit(img_real, (wiki_x + 50, wiki_y + 50))
         except:
-            pygame.draw.rect(tela, (200, 200, 200), (wiki_x + 50, wiki_y + 50, 350, 350))
+            pygame.draw.rect(tela, (220, 220, 220), (wiki_x + 50, wiki_y + 50, 400, 400))
 
-        # 2. Nome Principal e Científico
+        # 3. Título Principal (Nome do Inseto)
         nome_exibir = inseto_selecionado["nome_es"] if idioma_atual == 1 else inseto_selecionado["nome"]
-        tela.blit(fonte_titulo.render(nome_exibir, True, COR_TEXTO), (wiki_x + 440, wiki_y + 50))
+        texto_nome_render = fonte_titulo.render(nome_exibir, True, COR_TEXTO)
+        tela.blit(texto_nome_render, (wiki_x + 490, wiki_y + 50))
 
-        # --- Nome Científico Bilíngue ---
+        # 4. Nome Científico 
         txt_cientifico = fonte_pequena.render(f"{t('wiki_cientifico')} {inseto_selecionado['nome_cientifico']}", True, (100, 100, 100))
-        tela.blit(txt_cientifico, (wiki_x + 440, wiki_y + 100))
+        tela.blit(txt_cientifico, (wiki_x + 490, wiki_y + 100))
 
-        # --- Curiosidade Bilíngue (Força o espanhol offline se a IA não tiver buscado ainda) ---
+        # ==========================================
+        # 5. NOVO: ÍCONE DE SOM REAL (Substitui o botão de texto)
+        # ==========================================
+        if inseto_selecionado.get("som"):
+            # Posiciona o ícone logo abaixo do nome científico
+            btn_som_rect = pygame.Rect(wiki_x + 490, wiki_y + 140, 50, 50)
+            
+            if desenhar_botao_imagem(tela, img_icone_som_wiki, btn_som_rect, posicao_mouse, clicou_acao):
+                try:
+                    caminho_som = f"audiosReais/{inseto_selecionado['som']}"
+                    som_real = pygame.mixer.Sound(caminho_som)
+                    
+                    # 1. Dá o play e guarda o 'canal' que o Pygame usou para esse som
+                    canal_animal = som_real.play()
+                    
+                    # 2. Pausa a música de fundo se ela estiver ligada
+                    if musica_ligada:
+                        pygame.mixer.music.pause()
+                        musica_pausada_pelo_animal = True
+                        
+                except Exception as e:
+                    print(f"Erro ao tocar som real: {e}")
+            
+            # Escreve um textinho instrucional do lado do ícone
+            txt_instrucao_som = fonte_pequena.render("Clique para ouvir!", True, (50, 150, 50))
+            tela.blit(txt_instrucao_som, (wiki_x + 550, wiki_y + 155))
+
+        # 6. Texto da Curiosidade (Espaçamento ajustado)
         info_exibir = inseto_selecionado.get("info_es", inseto_selecionado["info"]) if idioma_atual == 1 and not inseto_selecionado.get("dados_prontos", False) else inseto_selecionado["info"]
         
-        pos_y_txt = wiki_y + 160
+        # Aumentamos o limite da linha para 550 pixels (mais espaço para ler)
+        pos_y_txt = wiki_y + 220 
         for linha_info in info_exibir:
             palavras = linha_info.split(' ')
             linha_atual = ""
             for palavra in palavras:
                 teste = linha_atual + palavra + " "
-                if fonte_pequena.size(teste)[0] < 500:
+                if fonte_pequena.size(teste)[0] < 550:
                     linha_atual = teste
                 else:
-                    tela.blit(fonte_pequena.render(linha_atual, True, COR_TEXTO), (wiki_x + 440, pos_y_txt))
+                    tela.blit(fonte_pequena.render(linha_atual, True, COR_TEXTO), (wiki_x + 490, pos_y_txt))
                     pos_y_txt += 35
                     linha_atual = palavra + " "
             if linha_atual:
-                tela.blit(fonte_pequena.render(linha_atual, True, COR_TEXTO), (wiki_x + 440, pos_y_txt))
+                tela.blit(fonte_pequena.render(linha_atual, True, COR_TEXTO), (wiki_x + 490, pos_y_txt))
                 pos_y_txt += 35
 
-        # --- Botões de Mídia Bilíngues ---
+        # 7. Botão de Vídeo (Agora centralizado com a foto)
         if inseto_selecionado.get("video"):
-            btn_video = pygame.Rect(wiki_x + 50, wiki_y + 440, 360, 65)
+            btn_video = pygame.Rect(wiki_x + 50, wiki_y + 470, 400, 65)
             if desenhar_botao(tela, btn_video, t("wiki_video"), fonte_pequena, posicao_mouse, clicou_acao):
                 caminho_vid = f"videosReais/{inseto_selecionado['video']}"
-                tocar_video(caminho_vid, t("fechar_video")) # <--- Atualizado aqui!
+                tocar_video(caminho_vid, t("fechar_video")) 
 
-        if inseto_selecionado.get("som"):
-            btn_som = pygame.Rect(wiki_x + 50, wiki_y + 520, 360, 65)
-            if desenhar_botao(tela, btn_som, t("wiki_som"), fonte_pequena, posicao_mouse, clicou_acao):
-                try:
-                    caminho_som = f"audiosReais/{inseto_selecionado['som']}"
-                    som_real = pygame.mixer.Sound(caminho_som)
-                    som_real.play()
-                except Exception as e:
-                    print(f"Erro ao tocar som: {e}")
-
-        # 5. Botão Voltar
+        # 8. Botão Voltar (Centralizado no final da janela)
         btn_voltar_wiki = pygame.Rect(wiki_x + (wiki_w // 2) - 175, wiki_y + wiki_h - 100, 350, 70)
         if desenhar_botao(tela, btn_voltar_wiki, t("btn_voltar"), fonte_titulo, posicao_mouse, clicou_acao):
             estado_atual = ESTADO_CATALOGO
@@ -2002,20 +2105,19 @@ while True:
         cortina_escura.fill((0, 0, 0, 180))
         tela.blit(cortina_escura, (0, 0))
         
-        painel_w, painel_h = 650, 600
+        painel_w, painel_h = 900, 680
         painel_x = (LARGURA // 2) - (painel_w // 2)
         painel_y = (ALTURA // 2) - (painel_h // 2)
         
         if img_config_fundo:
-            tela.blit(img_config_fundo, (painel_x, painel_y))
+            # Estica a imagem de fundo para o tamanho novo
+            img_fundo_maior = pygame.transform.smoothscale(img_config_fundo, (painel_w, painel_h))
+            tela.blit(img_fundo_maior, (painel_x, painel_y))
             
-        # ====================================
-        # NOVO: TÍTULO DO MENU DE CONFIGURAÇÕES
-        # ====================================
         if not mostrando_creditos: 
             cx_tit_cfg = painel_x + (painel_w // 2) - (fonte_titulo.size(t("titulo_config"))[0] // 2)
             desenhar_texto_sombreado(tela, t("titulo_config"), fonte_titulo, (255, 255, 255), cx_tit_cfg, painel_y + 40)
-        
+
         # 1. LINHA DO IDIOMA (O código antigo continua daqui pra baixo...)
         btn_lang_w = 260
         btn_lang_x = painel_x + (painel_w // 2) - (btn_lang_w // 2)
@@ -2048,36 +2150,74 @@ while True:
             for ins in insetos: ins["dados_prontos"] = False # <--- APAGA A MEMÓRIA!
             salvar_jogo()
         
-        # 2. LINHA DO SOM (Agora traduzida!)
-        texto_som_str = t("cfg_som_off") if som_ligado else t("cfg_som_on")
-        texto_som = fonte_titulo.render(texto_som_str, True, (255, 255, 255))
-        sombra_som = fonte_titulo.render(texto_som_str, True, COR_SOMBRA)
+        # ==========================================
+        # 2. LINHA DA MÚSICA (Antigo Som)
+        # ==========================================
+        texto_musica_str = t("cfg_som_off") if musica_ligada else t("cfg_som_on")
+        texto_musica = fonte_titulo.render(texto_musica_str, True, (255, 255, 255))
+        sombra_musica = fonte_titulo.render(texto_musica_str, True, COR_SOMBRA)
         
-        largura_texto = texto_som.get_width()
+        largura_texto_m = texto_musica.get_width()
         largura_icone = 70
         espaco_entre = 20
-        largura_total_som = largura_texto + espaco_entre + largura_icone
+        largura_total_m = largura_texto_m + espaco_entre + largura_icone
         
-        start_x_som = painel_x + (painel_w // 2) - (largura_total_som // 2)
-        som_y = painel_y + 240
+        start_x_m = painel_x + (painel_w // 2) - (largura_total_m // 2)
+        musica_y = painel_y + 240
         
-        tela.blit(sombra_som, (start_x_som + 2, som_y + 17))
-        tela.blit(texto_som, (start_x_som, som_y + 15)) 
+        tela.blit(sombra_musica, (start_x_m + 2, musica_y + 17))
+        tela.blit(texto_musica, (start_x_m, musica_y + 15)) 
         
-        btn_som = pygame.Rect(start_x_som + largura_texto + espaco_entre, som_y, largura_icone, largura_icone)
-        img_som_atual = img_som_on if som_ligado else img_som_off
+        btn_musica = pygame.Rect(start_x_m + largura_texto_m + espaco_entre, musica_y, largura_icone, largura_icone)
+        img_musica_atual = img_som_on if musica_ligada else img_som_off
         
-        if desenhar_botao_imagem(tela, img_som_atual, btn_som, posicao_mouse, clicou):
-            som_ligado = not som_ligado
+        if desenhar_botao_imagem(tela, img_musica_atual, btn_musica, posicao_mouse, clicou):
+            musica_ligada = not musica_ligada
+            salvar_jogo()
+            
+            if musica_ligada:
+                # Como a música já está "engatilhada" no fundo, isso aqui vai soltar ela na hora!
+                pygame.mixer.music.unpause()
+            else:
+                pygame.mixer.music.pause()
+            
+        # ==========================================
+        # 3. LINHA DOS EFEITOS SONOROS (Novo)
+        # ==========================================
+        texto_efeitos_str = t("cfg_efeitos_off") if efeitos_ligados else t("cfg_efeitos_on")
+        texto_efeitos = fonte_titulo.render(texto_efeitos_str, True, (255, 255, 255))
+        sombra_efeitos = fonte_titulo.render(texto_efeitos_str, True, COR_SOMBRA)
         
-        # 3. BOTÃO DE CRÉDITOS 
-        btn_creditos = pygame.Rect(painel_x + (painel_w // 2) - 175, painel_y + 350, 350, 65)
-        # Trocamos o "pass" para ativar a tela de créditos!
+        largura_texto_e = texto_efeitos.get_width()
+        largura_total_e = largura_texto_e + espaco_entre + largura_icone
+        
+        start_x_e = painel_x + (painel_w // 2) - (largura_total_e // 2)
+        efeitos_y = painel_y + 340 # <--- 100 pixels mais para baixo
+        
+        tela.blit(sombra_efeitos, (start_x_e + 2, efeitos_y + 17))
+        tela.blit(texto_efeitos, (start_x_e, efeitos_y + 15)) 
+        
+        btn_efeitos = pygame.Rect(start_x_e + largura_texto_e + espaco_entre, efeitos_y, largura_icone, largura_icone)
+        img_efeitos_atual = img_som_on if efeitos_ligados else img_som_off
+        
+        if desenhar_botao_imagem(tela, img_efeitos_atual, btn_efeitos, posicao_mouse, clicou):
+            efeitos_ligados = not efeitos_ligados
+            salvar_jogo()
+            if som_natureza:
+                if efeitos_ligados:
+                    som_natureza.play(loops=-1)
+                else:
+                    som_natureza.stop()
+             
+        
+        # ==========================================
+        # 4. BOTÕES DA PARTE INFERIOR (Deslocados para baixo)
+        # ==========================================
+        btn_creditos = pygame.Rect(painel_x + (painel_w // 2) - 175, painel_y + 450, 350, 65)
         if desenhar_botao(tela, btn_creditos, t("cfg_creditos"), fonte_titulo, posicao_mouse, clicou):
             mostrando_creditos = True 
         
-        # 4. BOTÃO VOLTAR (Agora traduzido!)
-        btn_voltar_cfg = pygame.Rect(painel_x + (painel_w // 2) - 175, painel_y + 440, 350, 65)
+        btn_voltar_cfg = pygame.Rect(painel_x + (painel_w // 2) - 175, painel_y + 540, 350, 65)
         if desenhar_botao(tela, btn_voltar_cfg, t("btn_voltar"), fonte_titulo, posicao_mouse, clicou):
             menu_config_aberto = False
 
@@ -2166,6 +2306,8 @@ while True:
             if desenhar_botao(tela, btn_fechar_cred, t("btn_voltar"), fonte_titulo, posicao_mouse, clicou):
                 mostrando_creditos = False
 
+    
+
     if fade_ativo:
         if fade_sentido == "OUT":
             fade_alpha += duracao_fade 
@@ -2183,6 +2325,16 @@ while True:
         cortina.fill((0, 0, 0))
         cortina.set_alpha(fade_alpha)
         tela.blit(cortina, (0, 0))
+
+    # ==========================================
+    # RETORNO DA MÚSICA APÓS O SOM DO ANIMAL
+    # ==========================================
+    if musica_pausada_pelo_animal and canal_animal:
+        # get_busy() retorna False no exato milissegundo que o som do inseto acaba
+        if not canal_animal.get_busy(): 
+            if musica_ligada:
+                pygame.mixer.music.unpause()
+            musica_pausada_pelo_animal = False
 
     pygame.display.flip()
     clock.tick(60)

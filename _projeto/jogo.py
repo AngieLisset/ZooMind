@@ -284,8 +284,12 @@ imgs_insetos = {
 }
 
 img_icone_som_wiki = carregar_asset("imgComSom.png", (50, 50))
+img_logo = carregar_asset("logoZoomind.png", (700, 350))
 
 pygame.display.set_caption("ZooMind - Interface de Jogo")
+
+icone_app = pygame.image.load("artes/logo.png").convert_alpha() 
+pygame.display.set_icon(icone_app)
 
 camera_x = 0
 camera_y = 0
@@ -754,7 +758,7 @@ mostrando_creditos = False
 # =========================
 TEXTOS = {
     "pt": {
-        "menu_iniciar": "INICIAR JOGO",
+        "menu_iniciar": "JOGAR",
         "nome_pergunta": "Qual é o seu nome, pesquisador(a)?",
         "nome_botao": "Começar Expedição",
         "btn_voltar_mapa": "Voltar ao Mapa",
@@ -774,34 +778,45 @@ TEXTOS = {
         "titulo_livro": "Livro Ilustrado da Biodiversidade",
         "btn_fechar_livro": "Fechar Livro",
         "btn_livro": "Livro Ilustrado",
-        "cfg_som_off": "Desligar Som:",
-        "cfg_som_on": "Ligar Som:",
+        
+        # --- CONFIGURAÇÕES DE ÁUDIO ---
+        "titulo_config": "Configurações",
+        "cfg_musica_off": "Desligar Música:",
+        "cfg_musica_on": "Ligar Música:",
+        "cfg_efeitos_off": "Desligar Efeitos:",
+        "cfg_efeitos_on": "Ligar Efeitos:",
+        
+        # --- CRÉDITOS OFICIAIS ---
         "cfg_creditos": "Créditos",
+        "cred_ifam": "Instituto Federal do Amazonas (IFAM)",
+        "cred_campus": "Campus Manacapuru - 2026",
+        "cred_orientador": "Orientador: Prof. Thiago Batista Moreira",
+        "cred_angie": "Pesquisadora e Desenvolvedora: Angie",
+        "cred_gabriel": "Dev. Secundário e Game Designer: Gabriel",
+        
+        # --- INTERFACE E WIKI ---
         "hud_pesq": "Pesquisador(a)",
         "hud_pontos": "Pontos",
         "mapa_matagal": "Matagal Denso",
         "mapa_pantano": "Pântano Sombrio",
-        "titulo_config": "Configurações",
-        "cred_ifam": "Instituto Federal do Amazonas (IFAM)",
-        "cred_campus": "Campus Manacapuru - 2026",
-        "cred_pesquisa": "Pesquisa e Fichas Bilíngues",
-        "cred_prog": "Programação e Desenvolvimento",
-        "cred_prog_sec": "Programação Secundária",
-        "cred_ia": "Inteligência Artificial",
         "wiki_cientifico": "Nome Científico:",
         "wiki_video": "Assistir Vídeo Real",
         "wiki_som": "Ouvir Som Real",
         "fechar_video": "Clique na tela para fechar o vídeo",
+        
+        # --- TÍTULOS DE PROGRESSÃO ---
+        "titulo_1": "Estagiário(a)",
+        "titulo_2": "Guia de Expedição",
+        "titulo_3": "Biólogo(a) Sênior",
+        "titulo_4": "Mestre da Amazônia",
+        
         "wiki_tut_1": "Vejo que você já registrou algumas descobertas incríveis!",
         "wiki_tut_2": "Uma dica de ouro: se você clicar na foto de um inseto no Livro...",
         "wiki_tut_3": "...vai abrir a página da Enciclopédia dele, com fotos, sons e vídeos reais!",
         "wiki_tut_4": "Experimente clicar em algum para ver como é de verdade!",
         "btn_comecar": "Começar!",
         "btn_entrar": "Entrar na Floresta",
-        "cfg_som_off": "Desligar Música:",
-        "cfg_som_on": "Ligar Música:",
-        "cfg_efeitos_off": "Desligar Efeitos:",
-        "cfg_efeitos_on": "Ligar Efeitos:",
+        
         "intro": [
             "Olá, explorador! Eu sou Cauã, seu guia local aqui na Amazônia.",
             "Seja muito bem-vindo ao ZooMind, o catálogo interativo da nossa biodiversidade!",
@@ -827,8 +842,9 @@ TEXTOS = {
             "Complete o álbum inteiro para se tornar um verdadeiro Mestre Pesquisador da Amazônia!"
         ]
     },
+    
     "es": {
-        "menu_iniciar": "INICIAR JUEGO",
+        "menu_iniciar": "JUGAR",
         "nome_pergunta": "¿Cuál es tu nombre, investigador(a)?",
         "nome_botao": "Comenzar Expedición",
         "btn_voltar_mapa": "Volver al Mapa",
@@ -848,34 +864,45 @@ TEXTOS = {
         "titulo_livro": "Libro Ilustrado de la Biodiversidad",
         "btn_fechar_livro": "Cerrar Libro",
         "btn_livro": "Libro Ilustrado",
-        "cfg_som_off": "Apagar Sonido:",
-        "cfg_som_on": "Encender Sonido:",
+        
+        # --- CONFIGURAÇÕES DE ÁUDIO ---
+        "titulo_config": "Configuraciones",
+        "cfg_musica_off": "Apagar Música:",
+        "cfg_musica_on": "Encender Música:",
+        "cfg_efeitos_off": "Apagar Efectos:",
+        "cfg_efeitos_on": "Encender Efectos:",
+        
+        # --- CRÉDITOS OFICIAIS ---
         "cfg_creditos": "Créditos",
+        "cred_ifam": "Instituto Federal del Amazonas (IFAM)",
+        "cred_campus": "Campus Manacapuru - 2026",
+        "cred_orientador": "Orientador: Prof. Thiago Batista Moreira",
+        "cred_angie": "Investigadora y Desarrolladora: Angie",
+        "cred_gabriel": "Desarrollador Secundario y Game Designer: Gabriel",
+        
+        # --- INTERFACE E WIKI ---
         "hud_pesq": "Investigador(a)",
         "hud_pontos": "Puntos",
         "mapa_matagal": "Matorral Denso",
         "mapa_pantano": "Pantano Sombrío",
-        "titulo_config": "Configuraciones",
-        "cred_ifam": "Instituto Federal del Amazonas (IFAM)",
-        "cred_campus": "Campus Manacapuru - 2026",
-        "cred_pesquisa": "Investigación y Fichas Bilingues",
-        "cred_prog": "Programación y Desarrollo",
-        "cred_prog_sec": "Programación Secundaria",
-        "cred_ia": "Inteligencia Artificial",
         "wiki_cientifico": "Nombre Científico:",
         "wiki_video": "Ver Video Real",
         "wiki_som": "Escuchar Sonido Real",
         "fechar_video": "Haz clic en la pantalla para cerrar el video",
+        
+        # --- TÍTULOS DE PROGRESSÃO ---
+        "titulo_1": "Pasante",
+        "titulo_2": "Guía de Expedición",
+        "titulo_3": "Biólogo(a) Sénior",
+        "titulo_4": "Maestro(a) de la Amazonía",
+        
         "wiki_tut_1": "¡Veo que ya has registrado algunos descubrimientos increíbles!",
         "wiki_tut_2": "Un consejo de oro: si haces clic en la foto de un insecto en el Libro...",
         "wiki_tut_3": "...¡se abrirá su página de Enciclopedia, con fotos, sonidos y videos reales!",
         "wiki_tut_4": "¡Intenta hacer clic en alguno para ver cómo es en la vida real!",
         "btn_comecar": "¡Comenzar!",
         "btn_entrar": "¡Entrar al Bosque!",
-        "cfg_som_off": "Apagar Música:",
-        "cfg_som_on": "Encender Música:",
-        "cfg_efeitos_off": "Apagar Efectos:",
-        "cfg_efeitos_on": "Encender Efectos:",
+        
         "intro": [
             "¡Hola, explorador! Soy Cauã, tu guía local aquí en la Amazonía.",
             "¡Sé muy bienvenido a ZooMind, el catálogo interactivo de nuestra biodiversidad!",
@@ -1156,9 +1183,10 @@ while True:
         else:
             tela.fill(COR_SELVA)
             
-        texto_logo = fonte_gigante.render("ZooMind", True, (255, 255, 255))
-        cx_logo = (LARGURA // 2) - (texto_logo.get_width() // 2)
-        desenhar_texto_sombreado(tela, "ZooMind", fonte_gigante, (255, 255, 255), cx_logo, ALTURA // 3 - 100)
+        # --- NOVA LOGO EM IMAGEM ---
+        logo_x = (LARGURA // 2) - (img_logo.get_width() // 2)
+        logo_y = 120  # Distância do topo da tela
+        tela.blit(img_logo, (logo_x, logo_y))
         
         # Botão de Iniciar Inteligente!
         btn_jogar = pygame.Rect((LARGURA // 2) - 200, ALTURA // 2 + 50, 400, 100)
@@ -2039,8 +2067,20 @@ while True:
                     linha_pronta_wiki = False
 
     if estado_atual in [ESTADO_MAPA, ESTADO_AREA, ESTADO_TUTORIAL_MAPA]:
-        # TRADUZIDO: Puxa o 'hud_pesq' e 'hud_pontos' do dicionário!
-        texto_pontos = fonte_titulo.render(f"{t('hud_pesq')} {nome_jogador} | {t('hud_pontos')}: {pontuacao_total}", True, (255, 255, 255))
+        # --- NOVO: SISTEMA DE CARGOS POR PONTOS ---
+        if pontuacao_total < 80: 
+            cargo = t("titulo_1")
+        elif pontuacao_total < 180: 
+            cargo = t("titulo_2")
+        elif pontuacao_total < 280: 
+            cargo = t("titulo_3")
+        else: 
+            cargo = t("titulo_4")
+            
+        # O novo texto junta o Cargo, o Nome e os Pontos de um jeito mais limpo!
+        # Usamos o t("hud_pontos").lower() para puxar direto do seu dicionário e deixar em letras minúsculas!
+        texto_hud = f"{cargo} {nome_jogador} | {t('hud_pontos')}: {pontuacao_total}"
+        texto_pontos = fonte_titulo.render(texto_hud, True, (255, 255, 255))
         
         hud_largura = texto_pontos.get_width() + 40
         hud_x = (LARGURA // 2) - (hud_largura // 2)
@@ -2153,7 +2193,7 @@ while True:
         # ==========================================
         # 2. LINHA DA MÚSICA (Antigo Som)
         # ==========================================
-        texto_musica_str = t("cfg_som_off") if musica_ligada else t("cfg_som_on")
+        texto_musica_str = t("cfg_musica_off") if musica_ligada else t("cfg_musica_on")
         texto_musica = fonte_titulo.render(texto_musica_str, True, (255, 255, 255))
         sombra_musica = fonte_titulo.render(texto_musica_str, True, COR_SOMBRA)
         
@@ -2250,17 +2290,17 @@ while True:
                 (t("cred_ifam"), "sub"),
                 (t("cred_campus"), "sub"),
                 ("", "espaco"),
-                (t("cred_pesquisa"), "cargo"),
+                (t("cred_orientador").split(":")[0], "cargo"),
+                ("Prof. Thiago Batista Moreira", "nome"),
+                ("", "espaco_pequeno"),
+                (t("cred_angie").split(":")[0], "cargo"),
                 ("Angie Lisset Quiñones Montenegro", "nome"),
                 ("", "espaco_pequeno"),
-                (t("cred_prog"), "cargo"),
-                ("Angie Lisset Quiñones Montenegro", "nome"),
-                ("", "espaco_pequeno"),
-                (t("cred_prog_sec"), "cargo"),
+                (t("cred_gabriel").split(":")[0], "cargo"),
                 ("Juan Gabriel Ramirez Gonçalves", "nome"),
                 ("", "espaco_pequeno"),
-                (t("cred_ia"), "cargo"),
-                ("Google Gemini (gemini-3.6-flash)", "nome")
+                ("Versão de Inteligência Artificial", "cargo"), 
+                ("gemini-3.6-flash", "nome")
             ]
             
             # Começa um pouquinho mais em cima para caber o espaçamento novo

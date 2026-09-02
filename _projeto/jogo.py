@@ -12,7 +12,7 @@ import random
 # CONFIGURAÇÃO DA IA
 # =========================
 CHAVES_API_GEMINI = [
-    
+
 ]
 
 pygame.mixer.pre_init(44100, -16, 2, 512)
@@ -77,8 +77,10 @@ ARQUIVO_SAVE = "save_zoomind.json"
 primeira_vez_area = True 
 primeira_vez_catalogo = True 
 
+viu_discurso_final = False
+
 def salvar_jogo():
-    global nome_jogador, pontuacao_total, insetos_resolvidos, primeira_vez_area, primeira_vez_catalogo, primeira_vez_wiki, idioma_atual, musica_ligada, efeitos_ligados
+    global nome_jogador, pontuacao_total, insetos_resolvidos, primeira_vez_area, primeira_vez_catalogo, primeira_vez_wiki, idioma_atual, musica_ligada, efeitos_ligados, viu_discurso_final
     
     dados = {
         "nome_jogador": nome_jogador,
@@ -89,7 +91,8 @@ def salvar_jogo():
         "primeira_vez_wiki": primeira_vez_wiki,
         "idioma_atual": idioma_atual,
         "musica_ligada": musica_ligada, 
-        "efeitos_ligados": efeitos_ligados 
+        "efeitos_ligados": efeitos_ligados,
+        "viu_discurso_final": viu_discurso_final # <-- NOVO
     }
     try:
         with open(ARQUIVO_SAVE, "w", encoding="utf-8") as f:
@@ -98,7 +101,7 @@ def salvar_jogo():
         pass
 
 def carregar_jogo():
-    global nome_jogador, pontuacao_total, insetos_resolvidos, primeira_vez_area, primeira_vez_catalogo, idioma_atual, primeira_vez_wiki, musica_ligada, efeitos_ligados
+    global nome_jogador, pontuacao_total, insetos_resolvidos, primeira_vez_area, primeira_vez_catalogo, idioma_atual, primeira_vez_wiki, musica_ligada, efeitos_ligados, viu_discurso_final
     if os.path.exists(ARQUIVO_SAVE):
         try:
             with open(ARQUIVO_SAVE, "r", encoding="utf-8") as f:
@@ -108,10 +111,11 @@ def carregar_jogo():
                 insetos_resolvidos = dados.get("insetos_resolvidos", [])
                 primeira_vez_area = dados.get("primeira_vez_area", True)
                 primeira_vez_catalogo = dados.get("primeira_vez_catalogo", True)
-                idioma_atual = dados.get("idioma_atual", 0) # <-- Carrega o idioma! (Padrão: 0 = PT)
+                idioma_atual = dados.get("idioma_atual", 0) 
                 primeira_vez_wiki = dados.get("primeira_vez_wiki", True)
                 musica_ligada = dados.get("musica_ligada", True)
                 efeitos_ligados = dados.get("efeitos_ligados", True)
+                viu_discurso_final = dados.get("viu_discurso_final", False) # <-- NOVO
         except:
             pass
 
@@ -305,10 +309,74 @@ COR_FUNDO_HUD = (30, 30, 30)
 COR_BOTAO = (0, 150, 220)
 COR_BOTAO_HOVER = (0, 180, 255)
 
+# ==========================================
+# CORES E FONTES DO CERTIFICADO VIP
+# ==========================================
+COR_CERT_GOLD = (220, 170, 45)
+COR_CERT_LIGHT_GOLD = (255, 220, 120)
+COR_CERT_DARK_GOLD = (145, 95, 15)
+COR_CERT_PAPER = (255, 252, 238)
+COR_CERT_DARK_GRAY = (65, 65, 65)
+
+fonte_cert_titulo = pygame.font.SysFont("arial", 42, bold=True)
+fonte_cert_nome = pygame.font.SysFont("arial", 52, bold=True)
+fonte_cert_sub = pygame.font.SysFont("arial", 25, bold=True)
+fonte_cert_texto = pygame.font.SysFont("arial", 23)
+fonte_cert_inst = pygame.font.SysFont("arial", 21, bold=True)
+
+# Gerador das suas Partículas
+particulas_vitoria = []
+for _ in range(90):
+    particulas_vitoria.append({
+        "x": random.randint(0, LARGURA),
+        "y": random.randint(0, ALTURA),
+        "size": random.randint(1, 4),
+        "speed": random.uniform(0.2, 0.8),
+        "alpha": random.randint(80, 220),
+        "phase": random.uniform(0, math.pi * 2)
+    })
+
 fonte_gigante = pygame.font.Font(None, 150)
 fonte_titulo = pygame.font.Font(None, 60)
 fonte_texto = pygame.font.Font(None, 40)
 fonte_pequena = pygame.font.Font(None, 32)
+
+def atualizar_particulas():
+    for p in particulas_vitoria:
+        p["y"] -= p["speed"]
+        if p["y"] < -10:
+            p["y"] = ALTURA + 10
+            p["x"] = random.randint(0, LARGURA)
+
+def desenhar_texto_central(superficie, texto, fonte, cor, y, shadow=False):
+    rendered = fonte.render(texto, True, cor)
+    rect = rendered.get_rect(center=(LARGURA // 2, y))
+    if shadow:
+        shadow_text = fonte.render(texto, True, (0, 0, 0))
+        shadow_rect = shadow_text.get_rect(center=(LARGURA // 2 + 2, y + 3))
+        superficie.blit(shadow_text, shadow_rect)
+    superficie.blit(rendered, rect)
+
+def desenhar_fundo_certificado(superficie, time_value):
+    # Seu gradiente verde original
+    for y in range(ALTURA):
+        ratio = y / ALTURA
+        r, g, b = int(8 + ratio * 8), int(55 - ratio * 18), int(25 - ratio * 8)
+        pygame.draw.line(superficie, (r, g, b), (0, y), (LARGURA, y))
+        
+    # Luz ambiente central
+    glow = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+    pulse = int(25 + math.sin(time_value * 1.5) * 10)
+    pygame.draw.circle(glow, (255, 215, 100, pulse), (LARGURA // 2, ALTURA // 2), 420)
+    superficie.blit(glow, (0, 0))
+    
+    # Desenha as partículas
+    particle_surface = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+    for p in particulas_vitoria:
+        brightness = (math.sin(time_value * 2 + p["phase"]) + 1) / 2
+        alpha = int(p["alpha"] * brightness)
+        pygame.draw.circle(particle_surface, (255, 215, 80, alpha), (int(p["x"]), int(p["y"])), p["size"])
+    superficie.blit(particle_surface, (0, 0))
 
 def desenhar_fundo_escurecido(superficie, area, lista_insetos, imagens):
     # 1. Desenha o cenário atual
@@ -714,6 +782,7 @@ ESTADO_NOME = 7
 ESTADO_INTRO = 9
 ESTADO_TUTORIAL_MAPA = 10
 ESTADO_TUTORIAL_AREA = 11 # <-- NOVO ESTADO AQUI!
+ESTADO_VITORIA = 17
 
 # =========================
 # VARIÁVEIS DOS NOVOS DIÁLOGOS
@@ -823,7 +892,17 @@ TEXTOS = {
             "Nossa floresta é enorme e esconde segredos incríveis.",
             "A sua missão é encontrar os insetos e aprender tudo sobre eles com a nossa Inteligência Artificial.",
             "Preste muita atenção no que a IA disser, porque você terá que responder a um Quiz logo em seguida!",
+            "Se você conseguir aprender sobre todos os insetos, receberá um Certificado oficial!",
             "Está pronto para a aventura? Vamos começar!"
+        ],
+        "discurso_final": [
+            "Incrível! Você conseguiu registrar todos os insetos do nosso catálogo!",
+            "Sua jornada pela floresta provou que você é um verdadeiro pesquisador.",
+            "Lembre-se: conhecer a nossa biodiversidade é o primeiro passo para preservá-la.",
+            "Como reconhecimento por todo o seu esforço, eu tenho uma surpresa...",
+            "Você acaba de conquistar o título máximo do nosso projeto!",
+            "Mas a aventura não acaba aqui. Você pode continuar explorando e refazendo os quizzes quando quiser.",
+            "Foi uma honra ser seu guia. Muito obrigado por jogar, e até a próxima!"
         ],
         "tutorial_mapa": [
             "Este aqui é o mapa de navegação da nossa floresta!",
@@ -909,7 +988,17 @@ TEXTOS = {
             "Nuestra selva es enorme y esconde secretos increíbles.",
             "Tu misión es encontrar los insectos y aprender todo sobre ellos con nuestra Inteligencia Artificial.",
             "¡Presta mucha atención a lo que diga la IA, porque tendrás que responder un Quiz justo después!",
+            "¡Si logras aprender sobre todos los insectos, recibirás un Certificado oficial!",
             "¿Estás listo para la aventura? ¡Vamos a empezar!"
+        ],
+        "discurso_final": [
+            "¡Increíble! ¡Lograste registrar todos los insectos de nuestro catálogo!",
+            "Tu viaje por la selva ha demostrado que eres un verdadero investigador.",
+            "Recuerda: conocer nuestra biodiversidad es el primer paso para preservarla.",
+            "Como reconocimiento a todo tu esfuerzo, tengo una sorpresa...",
+            "¡Acabas de conquistar el título máximo de nuestro proyecto!",
+            "Pero la aventura no termina aquí. Puedes seguir explorando y rehaciendo los quizzes cuando quieras.",
+            "Fue un honor ser tu guía. ¡Muchas gracias por jugar, y hasta la próxima!"
         ],
         "tutorial_mapa": [
             "¡Este es el mapa de navegación de nuestra selva!",
@@ -960,6 +1049,12 @@ texto_intro_atual = ""
 indice_letras = 0
 timer_texto = 0
 linha_pronta = False
+
+pagina_dialogo_final = 0
+texto_final_atual = ""
+indice_letras_final = 0
+timer_texto_final = 0
+linha_pronta_final = False
 
 dialogos_mapa = [
     "Este aqui é o mapa de navegação da nossa floresta!",
@@ -1107,6 +1202,8 @@ estado_atual = ESTADO_MENU
 
 canal_animal = None
 musica_pausada_pelo_animal = False
+
+pontuacao_total = 300
 
 while True:
     tela.fill((0, 0, 0))
@@ -1894,9 +1991,87 @@ while True:
             cx_nome = centro_x - (texto_nome.get_width() // 2)
             tela.blit(texto_nome, (cx_nome, centro_y + 70))
 
-        btn_fechar_cat = pygame.Rect((LARGURA // 2) - 175, ALTURA - 100, 350, 70)
-        if desenhar_botao(tela, btn_fechar_cat, t("btn_fechar_livro"), fonte_titulo, posicao_mouse, clicou_acao):
-            estado_atual = ESTADO_MAPA
+        # ==========================================
+        # NOVO: O DISCURSO FINAL DO CAUÃ
+        # ==========================================
+        # Se o jogador pegou todos os 14 insetos...
+        if len(insetos_resolvidos) >= len(insetos): 
+            if not viu_discurso_final:
+                # Cortina dramática
+                cortina = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+                cortina.fill((0, 0, 0, 150))
+                tela.blit(cortina, (0, 0))
+
+                altura_caixa = 260
+                margem = 50
+                caixa_rect = pygame.Rect(margem, ALTURA - altura_caixa - margem, LARGURA - (margem * 2), altura_caixa)
+                desenhar_janela(tela, caixa_rect, COR_UI_FUNDO)
+                tela.blit(personagem_img, (caixa_rect.x + 30, caixa_rect.y + 5))
+                
+                texto_nome_guia = fonte_pequena.render(t("caua_diz"), True, COR_BOTAO)
+                tela.blit(texto_nome_guia, (caixa_rect.x + 200, caixa_rect.y + 30))
+                
+                texto_pagina_completo = t("discurso_final")[pagina_dialogo_final]
+                
+                if (pressionou_enter_acao or clicou_acao) and not linha_pronta_final:
+                    indice_letras_final = len(texto_pagina_completo)
+                    texto_final_atual = texto_pagina_completo
+                    linha_pronta_final = True
+                    pressionou_enter_acao = False
+                    clicou_acao = False
+                
+                if indice_letras_final < len(texto_pagina_completo):
+                    timer_texto_final += 1
+                    if timer_texto_final > 1: 
+                        indice_letras_final += 1
+                        texto_final_atual = texto_pagina_completo[:indice_letras_final]
+                        timer_texto_final = 0
+                else:
+                    linha_pronta_final = True
+                    
+                palavras = texto_final_atual.split(' ')
+                linha_atual = ""
+                pos_y_txt = caixa_rect.y + 80
+                for palavra in palavras:
+                    teste = linha_atual + palavra + " "
+                    if fonte_texto.size(teste)[0] < caixa_rect.width - 250: 
+                        linha_atual = teste
+                    else:
+                        tela.blit(fonte_texto.render(linha_atual, True, COR_TEXTO), (caixa_rect.x + 200, pos_y_txt))
+                        pos_y_txt += 45
+                        linha_atual = palavra + " "
+                if linha_atual:
+                    tela.blit(fonte_texto.render(linha_atual, True, COR_TEXTO), (caixa_rect.x + 200, pos_y_txt))
+                    
+                if linha_pronta_final:
+                    eh_ultima = (pagina_dialogo_final == len(t("discurso_final")) - 1)
+                    txt_btn = "Receber Certificado!" if eh_ultima else t("btn_continuar")
+                    btn_ok = pygame.Rect(caixa_rect.right - 280, caixa_rect.bottom - 80, 240, 60)
+                    
+                    if desenhar_botao(tela, btn_ok, txt_btn, fonte_pequena, posicao_mouse, clicou_acao) or pressionou_enter_acao:
+                        if eh_ultima:
+                            viu_discurso_final = True
+                            salvar_jogo()
+                            estado_atual = ESTADO_VITORIA # Pula direto pro diploma bonitão!
+                        else:
+                            pagina_dialogo_final += 1
+                            indice_letras_final = 0
+                            texto_final_atual = ""
+                            linha_pronta_final = False
+            else:
+                # O jogador já viu o discurso. Agora o botão fica lá em definitivo
+                btn_certificado = pygame.Rect((LARGURA // 2) - 350, ALTURA - 95, 300, 65)
+                if desenhar_botao(tela, btn_certificado, "Ver Certificado!", fonte_titulo, posicao_mouse, clicou_acao):
+                    estado_atual = ESTADO_VITORIA
+
+        # ==========================================
+        # BOTÃO FECHAR PADRÃO
+        # ==========================================
+        # Só desenha o botão fechar normal se a caixa do discurso não estiver na frente
+        if not (len(insetos_resolvidos) >= len(insetos) and not viu_discurso_final):
+            btn_fechar = pygame.Rect((LARGURA // 2) + 50, ALTURA - 95, 300, 65)
+            if desenhar_botao(tela, btn_fechar, t("btn_fechar_livro"), fonte_titulo, posicao_mouse, clicou_acao):
+                estado_atual = ESTADO_MAPA
 
     elif estado_atual == 15: # ESTADO_WIKIPEDIA
         # Fundo escuro atrás da janela
@@ -2065,6 +2240,66 @@ while True:
                     indice_letras_wiki = 0
                     texto_wiki_atual = ""
                     linha_pronta_wiki = False
+
+    elif estado_atual == ESTADO_VITORIA:
+        # Pega o tempo do jogo em segundos para a animação
+        tempo_animacao = pygame.time.get_ticks() / 1000
+        
+        atualizar_particulas()
+        desenhar_fundo_certificado(tela, tempo_animacao)
+        
+        # --- O SEU CERTIFICADO ---
+        cert_width, cert_height = 920, 480
+        cert_x = (LARGURA - cert_width) // 2
+        cert_y = (ALTURA // 2) - (cert_height // 2) - 40 # Subi um pouco para caber o botão embaixo
+        
+        # Sombra Grande
+        shadow_surface = pygame.Surface((cert_width + 40, cert_height + 40), pygame.SRCALPHA)
+        pygame.draw.rect(shadow_surface, (0, 0, 0, 100), shadow_surface.get_rect(), border_radius=8)
+        tela.blit(shadow_surface, (cert_x - 10, cert_y + 15))
+        
+        # Bordas e Papel
+        pygame.draw.rect(tela, COR_CERT_GOLD, (cert_x - 15, cert_y - 15, cert_width + 30, cert_height + 30))
+        pygame.draw.rect(tela, COR_CERT_LIGHT_GOLD, (cert_x - 7, cert_y - 7, cert_width + 14, cert_height + 14))
+        pygame.draw.rect(tela, COR_CERT_PAPER, (cert_x, cert_y, cert_width, cert_height))
+        pygame.draw.rect(tela, COR_CERT_DARK_GRAY, (cert_x + 10, cert_y + 10, cert_width - 20, cert_height - 20), 2)
+        
+        # Linhas Ornamentais
+        line_y = cert_y + 95
+        pygame.draw.line(tela, COR_CERT_GOLD, (cert_x + 160, line_y), (cert_x + cert_width - 160, line_y), 2)
+        pygame.draw.circle(tela, COR_CERT_GOLD, (cert_x + cert_width // 2, line_y), 7)
+        
+        # Textos com Tradução!
+        txt_titulo_dip = "CERTIFICADO DE CONCLUSÃO" if idioma_atual == 0 else "CERTIFICADO DE FINALIZACIÓN"
+        desenhar_texto_central(tela, txt_titulo_dip, fonte_cert_titulo, (20, 20, 20), cert_y + 65)
+        
+        # Nome do Jogador Pulsante
+        glow_value = int(220 + math.sin(tempo_animacao * 2) * 35)
+        # Removemos o .upper() para respeitar as maiúsculas e minúsculas exatas que você digitou
+        desenhar_texto_central(tela, nome_jogador, fonte_cert_nome, (35, 45, glow_value), cert_y + 155)
+        
+        txt_cargo = "Título Concedido" if idioma_atual == 0 else "Título Otorgado"
+        desenhar_texto_central(tela, f"{txt_cargo}: {t('titulo_4')}", fonte_cert_sub, COR_CERT_DARK_GRAY, cert_y + 215)
+        
+        msg_1 = "Por catalogar com sucesso a biodiversidade" if idioma_atual == 0 else "Por catalogar con éxito la biodiversidad"
+        msg_2 = "do Projeto ZooMind!" if idioma_atual == 0 else "del Proyecto ZooMind!"
+        desenhar_texto_central(tela, msg_1, fonte_cert_texto, (20, 20, 20), cert_y + 295)
+        desenhar_texto_central(tela, msg_2, fonte_cert_texto, (20, 20, 20), cert_y + 330)
+        
+        pygame.draw.line(tela, (190, 190, 175), (cert_x + 250, cert_y + 375), (cert_x + cert_width - 250, cert_y + 375), 1)
+        desenhar_texto_central(tela, t("cred_ifam"), fonte_cert_inst, (90, 90, 90), cert_y + 415)
+        
+        # Selos Decorativos
+        for sx in [cert_x + 85, cert_x + cert_width - 85]:
+            sy = cert_y + cert_height - 75
+            pygame.draw.circle(tela, COR_CERT_GOLD, (sx, sy), 28)
+            pygame.draw.circle(tela, COR_CERT_PAPER, (sx, sy), 20)
+            pygame.draw.circle(tela, COR_CERT_DARK_GOLD, (sx, sy), 12)
+            
+        # O Botão usando o sistema padrão do seu jogo para manter os cliques e sons corretos
+        btn_voltar_dip = pygame.Rect((LARGURA // 2) - 150, cert_y + cert_height + 30, 300, 60)
+        if desenhar_botao(tela, btn_voltar_dip, t("btn_voltar"), fonte_titulo, posicao_mouse, clicou_acao):
+            estado_atual = ESTADO_CATALOGO
 
     if estado_atual in [ESTADO_MAPA, ESTADO_AREA, ESTADO_TUTORIAL_MAPA]:
         # --- NOVO: SISTEMA DE CARGOS POR PONTOS ---

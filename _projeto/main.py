@@ -1299,6 +1299,14 @@ while True:
             else:
                 # Se não tem nome (primeira vez), vai para a tela de nome!
                 estado_atual = ESTADO_NOME
+                
+        # --- VERSÃO DO JOGO NO CANTO ESQUERDO ---
+        txt_versao = "Versão 1.0" if idioma_atual == 0 else "Versión 1.0"
+        versao_render = fonte_pequena.render(txt_versao, True, (255, 255, 255))
+        # Sombreado leve para não sumir no fundo verde
+        sombra_versao = fonte_pequena.render(txt_versao, True, (0, 0, 0))
+        tela.blit(sombra_versao, (22, ALTURA - 38))
+        tela.blit(versao_render, (20, ALTURA - 40))
 
     elif estado_atual == ESTADO_NOME:
         if img_menu_fundo:

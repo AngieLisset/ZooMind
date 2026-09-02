@@ -1203,7 +1203,6 @@ estado_atual = ESTADO_MENU
 canal_animal = None
 musica_pausada_pelo_animal = False
 
-pontuacao_total = 300
 
 while True:
     tela.fill((0, 0, 0))
